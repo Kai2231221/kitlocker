@@ -64,6 +64,9 @@ public class KitScreen extends Screen {
     private int viewSlot = -1;
 
     private long openedAt;
+    /** When the fade-out started, or -1 while the screen is open. */
+    private long closingAt = -1;
+    private static final float CLOSE_MS = 350f;
     private int x0, y0;
 
     private String status = "";
@@ -135,7 +138,9 @@ public class KitScreen extends Screen {
     }
 
     private ButtonWidget invisible(int x, int y, int w, int h, Runnable action) {
-        ButtonWidget b = ButtonWidget.builder(Text.empty(), btn -> action.run())
+        ButtonWidget b = ButtonWidget.builder(Text.empty(), btn -> {
+                    if (closingAt < 0) action.run(); // ignore clicks while fading out
+                })
                 .dimensions(x, y, w, h)
                 .build();
         b.setAlpha(0f);
@@ -229,10 +234,11 @@ public class KitScreen extends Screen {
         armedSlot = -1;
     }
 
+    /** Starts the fade-out; the screen really closes at the end of it (see render). */
     private void forceClose() {
         KitStore.flush();
         lastPage = page;
-        this.client.setScreen(null);
+        if (closingAt < 0) closingAt = Util.getMeasuringTimeMs();
     }
 
     // ============================================================================================
@@ -396,8 +402,7 @@ public class KitScreen extends Screen {
             backToList();
             return;
         }
-        lastPage = page;
-        super.close();
+        forceClose();
     }
 
     // no @Override on purpose: these never break the build if a signature moves between versions
@@ -517,6 +522,16 @@ public class KitScreen extends Screen {
     public void render(DrawContext g, int mx, int my, float delta) {
         float t = MathHelper.clamp((Util.getMeasuringTimeMs() - openedAt) / 700f, 0f, 1f);
         float e = 1f - (1f - t) * (1f - t) * (1f - t);
+
+        // fade-out: mirror of the fade-in, then actually close
+        if (closingAt >= 0) {
+            float c = (Util.getMeasuringTimeMs() - closingAt) / CLOSE_MS;
+            if (c >= 1f) {
+                this.client.setScreen(null);
+                return;
+            }
+            e *= 1f - c * c * (3f - 2f * c); // smoothstep, 1 -> 0
+        }
 
         // backdrop + letterbox bars
         g.fill(0, 0, this.width, this.height, col(0x000000, 0.74f * e));
