@@ -246,7 +246,7 @@ public class KitScreen extends Screen {
         lastPage = np;
         disarm();
         // the nav buttons are positioned from the page label width
-        this.init(this.client, this.width, this.height);
+        this.clearAndInit();
     }
 
     private void openView(int slot) {
@@ -268,7 +268,7 @@ public class KitScreen extends Screen {
             lastPage = page;
         }
         viewSlot = -1;
-        this.init(this.client, this.width, this.height);
+        this.clearAndInit();
     }
 
     private void setNameText(String text) {
@@ -366,7 +366,7 @@ public class KitScreen extends Screen {
         page = target / ROWS;
         lastPage = page;
         say("Kit code imported into kit " + (target + 1));
-        this.init(this.client, this.width, this.height);
+        this.clearAndInit();
     }
 
     private void onDuplicate(int slot) {
