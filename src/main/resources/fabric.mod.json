@@ -1,0 +1,20 @@
+{
+	"schemaVersion": 1,
+	"id": "kitlocker",
+	"version": "${version}",
+	"name": "Kit Locker",
+	"description": "Store your inventory as kits and load them again. Minimal, cinematic GUI.",
+	"authors": ["You"],
+	"license": "MIT",
+	"environment": "*",
+	"entrypoints": {
+		"main": ["com.kitlocker.KitLocker"],
+		"client": ["com.kitlocker.KitLockerClient"]
+	},
+	"depends": {
+		"fabricloader": ">=0.18.1",
+		"minecraft": "~1.21.11",
+		"java": ">=21",
+		"fabric-api": "*"
+	}
+}
