@@ -12,6 +12,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
+import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
@@ -62,8 +63,40 @@ public class KitLockerClient implements ClientModInitializer {
 		if (!ClientPlayNetworking.canSend(LoadKitPayload.ID)) {
 			return "This server doesn't have Kit Locker installed";
 		}
+		snapshot(client);
 		ClientPlayNetworking.send(new LoadKitPayload(new ArrayList<>(stacks), mode));
 		KitStore.setLast(slot);
+		return null;
+	}
+
+	/** Remembers the current inventory so the last load can be undone. */
+	private static void snapshot(MinecraftClient client) {
+		PlayerInventory inv = client.player.getInventory();
+		List<ItemStack> snap = new ArrayList<>();
+		boolean any = false;
+		for (int i = 0; i < KitApplier.SLOTS; i++) {
+			ItemStack s = i < inv.size() ? inv.getStack(i).copy() : ItemStack.EMPTY;
+			if (!s.isEmpty()) {
+				any = true;
+			}
+			snap.add(s);
+		}
+		if (any) {
+			KitStore.saveUndo(snap, client.world.getRegistryManager());
+		}
+	}
+
+	/** Restores the inventory from before the last load. Pressing it again toggles back. */
+	public static String undoLast(MinecraftClient client) {
+		if (!KitStore.hasUndo()) {
+			return "Nothing to undo";
+		}
+		if (!ClientPlayNetworking.canSend(LoadKitPayload.ID)) {
+			return "This server doesn't have Kit Locker installed";
+		}
+		List<ItemStack> stacks = KitStore.readUndo(client.world.getRegistryManager());
+		snapshot(client);
+		ClientPlayNetworking.send(new LoadKitPayload(new ArrayList<>(stacks), KitApplier.MODE_ALL));
 		return null;
 	}
 }

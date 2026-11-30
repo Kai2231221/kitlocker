@@ -49,6 +49,7 @@ public final class KitStore {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 	private static final JsonObject[] slots = new JsonObject[SLOTS];
 	private static int last = -1;
+	private static JsonObject undo = null;
 	private static boolean loaded = false;
 	private static boolean dirty = false;
 
@@ -87,6 +88,9 @@ public final class KitStore {
 				int l = root.get("last").getAsInt();
 				last = l >= 0 && l < SLOTS ? l : -1;
 			}
+			if (root.has("undo") && root.get("undo").isJsonObject()) {
+				undo = root.getAsJsonObject("undo");
+			}
 		} catch (Exception e) {
 			System.err.println("[Kit Locker] Could not read kits.json: " + e);
 		}
@@ -101,6 +105,9 @@ public final class KitStore {
 			}
 			JsonObject root = new JsonObject();
 			root.addProperty("last", last);
+			if (undo != null) {
+				root.add("undo", undo);
+			}
 			root.add("kits", arr);
 			Path p = file();
 			Files.createDirectories(p.getParent());
@@ -242,6 +249,55 @@ public final class KitStore {
 			last = -1;
 		}
 		write();
+	}
+
+	/** Swaps two kit slots (used by MOVE UP / MOVE DOWN). */
+	public static void swap(int a, int b) {
+		ensureLoaded();
+		JsonObject t = slots[a];
+		slots[a] = slots[b];
+		slots[b] = t;
+		if (last == a) {
+			last = b;
+		} else if (last == b) {
+			last = a;
+		}
+		write();
+	}
+
+	// ---- undo snapshot: the inventory as it was just before the last load ----
+
+	public static boolean hasUndo() {
+		ensureLoaded();
+		return undo != null;
+	}
+
+	public static void saveUndo(List<ItemStack> stacks, RegistryWrapper.WrapperLookup lookup) {
+		ensureLoaded();
+		undo = encode("Undo", stacks, lookup);
+		write();
+	}
+
+	public static List<ItemStack> readUndo(RegistryWrapper.WrapperLookup lookup) {
+		ensureLoaded();
+		List<ItemStack> out = new ArrayList<>();
+		if (undo == null) {
+			return out;
+		}
+		RegistryOps<JsonElement> ops = RegistryOps.of(JsonOps.INSTANCE, lookup);
+		JsonArray items = undo.getAsJsonArray("items");
+		if (items != null) {
+			for (JsonElement e : items) {
+				if (out.size() >= ITEMS) {
+					break;
+				}
+				out.add(ItemStack.OPTIONAL_CODEC.parse(ops, e).result().orElse(ItemStack.EMPTY));
+			}
+		}
+		while (out.size() < ITEMS) {
+			out.add(ItemStack.EMPTY);
+		}
+		return out;
 	}
 
 	/** Copies a kit into the first free slot. Returns the new slot, or -1 if there is no room. */

@@ -12,6 +12,9 @@ Press **K** for a minimal, cinematic kit screen: 50 kits over 10 pages (mouse wh
 - Rename the kit at the top, it saves automatically.
 - **LOAD** the full kit, **HOTBAR** only, or **ARMOR** only.
 - **OVERWRITE**, **COPY CODE** (share a kit as text), **DUPLICATE**, **DELETE** (overwrite/delete ask twice).
+- **MOVE UP / MOVE DOWN** reorder your kits.
+
+**UNDO** (list header): every load first saves your current inventory; UNDO puts it back (press again to toggle).
 
 **Loading rules**
 - Creative: the kit is spawned exactly.

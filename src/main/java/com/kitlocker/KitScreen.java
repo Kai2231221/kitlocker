@@ -58,6 +58,7 @@ public class KitScreen extends Screen {
 	private ButtonWidget nextBtn;
 	private ButtonWidget pasteBtn;
 	private ButtonWidget importBtn;
+	private ButtonWidget undoBtn;
 
 	// view widgets (two columns of four)
 	private static final int V_LOAD = 0;
@@ -68,7 +69,9 @@ public class KitScreen extends Screen {
 	private static final int V_DUPE = 5;
 	private static final int V_DELETE = 6;
 	private static final int V_BACK = 7;
-	private final ButtonWidget[] viewBtn = new ButtonWidget[8];
+	private static final int V_UP = 8;
+	private static final int V_DOWN = 9;
+	private final ButtonWidget[] viewBtn = new ButtonWidget[10];
 	private TextFieldWidget nameField;
 	private boolean suppressRename = false;
 
@@ -123,8 +126,9 @@ public class KitScreen extends Screen {
 		int lw = this.textRenderer.getWidth(pageLabel());
 		nextBtn = invisible(right - 12, navY, 12, 13, () -> turnPage(1));
 		prevBtn = invisible(right - 16 - lw - 4 - 12, navY, 12, 13, () -> turnPage(-1));
-		pasteBtn = invisible(x0, navY, 34, 13, this::onPaste);
-		importBtn = invisible(x0 + 38, navY, 42, 13, this::onImport);
+		pasteBtn = invisible(x0, navY, 32, 13, this::onPaste);
+		importBtn = invisible(x0 + 34, navY, 40, 13, this::onImport);
+		undoBtn = invisible(x0 + 76, navY, 28, 13, this::onUndo);
 
 		// ---- view ----
 		int gy = y0 + 34;
@@ -178,6 +182,7 @@ public class KitScreen extends Screen {
 		nextBtn.visible = list;
 		pasteBtn.visible = list;
 		importBtn.visible = list;
+		undoBtn.visible = list;
 		for (ButtonWidget b : viewBtn) {
 			b.visible = !list;
 		}
@@ -197,6 +202,7 @@ public class KitScreen extends Screen {
 			clearBtn[i].active = !empty;
 			openBtn[i].active = !empty;
 		}
+		undoBtn.active = KitStore.hasUndo();
 		prevBtn.active = page > 0;
 		nextBtn.active = page < KitStore.PAGES - 1;
 	}
@@ -338,6 +344,8 @@ public class KitScreen extends Screen {
 			case V_DUPE -> onDuplicate(viewSlot);
 			case V_DELETE -> onClear(viewSlot);
 			case V_BACK -> backToList();
+			case V_UP -> onMove(-1);
+			case V_DOWN -> onMove(1);
 			default -> { }
 		}
 	}
@@ -443,6 +451,35 @@ public class KitScreen extends Screen {
 		} else {
 			say("Put kit files in config/kitlocker/import, then click IMPORT");
 		}
+	}
+
+	private void onUndo() {
+		String err = KitLockerClient.undoLast(this.client);
+		if (err != null) {
+			say(err);
+			return;
+		}
+		forceClose();
+	}
+
+	private void onMove(int delta) {
+		int to = viewSlot + delta;
+		if (viewSlot < 0 || to < 0 || to >= KitStore.SLOTS) {
+			say("Can't move it any further");
+			return;
+		}
+		KitStore.swap(viewSlot, to);
+		invalidate(viewSlot);
+		invalidate(to);
+		viewSlot = to;
+		page = to / ROWS;
+		lastPage = page;
+		if (KitStore.isEmpty(viewSlot)) {
+			backToList();
+			return;
+		}
+		setNameText(KitStore.name(viewSlot));
+		say("Moved to slot " + (to + 1));
 	}
 
 	private void onDuplicate(int slot) {
@@ -682,6 +719,7 @@ public class KitScreen extends Screen {
 		// header: paste + import (left), page switcher (right)
 		button(g, pasteBtn, "PASTE", e, MUTED, 1f, false);
 		button(g, importBtn, "IMPORT", e, MUTED, 1f, false);
+		button(g, undoBtn, "UNDO", e, MUTED, 1f, false);
 		String pl = pageLabel();
 		int right = x0 + ROW_W;
 		txt(g, pl, right - 16 - this.textRenderer.getWidth(pl), y0 - 30, col(MUTED, e));
@@ -853,6 +891,8 @@ public class KitScreen extends Screen {
 		panelButton(g, viewBtn[V_COPY], "COPY CODE", e, false);
 		panelButton(g, viewBtn[V_DUPE], "DUPLICATE", e, false);
 		panelButton(g, viewBtn[V_DELETE], dArm ? "SURE?" : "DELETE", e, dArm);
+		panelButton(g, viewBtn[V_UP], "MOVE UP", e, false);
+		panelButton(g, viewBtn[V_DOWN], "MOVE DOWN", e, false);
 		panelButton(g, viewBtn[V_BACK], "BACK", e, false);
 	}
 }
