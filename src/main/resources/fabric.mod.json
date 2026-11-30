@@ -3,7 +3,7 @@
 	"id": "kitlocker",
 	"version": "${version}",
 	"name": "Kit Locker",
-	"description": "Store your inventory as kits and load them again. Minimal, cinematic GUI.",
+	"description": "Store, preview, rename, share and load your inventory as kits. Minimal, cinematic GUI.",
 	"authors": ["You"],
 	"license": "MIT",
 	"environment": "*",

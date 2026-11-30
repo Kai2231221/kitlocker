@@ -11,6 +11,6 @@ public class KitLocker implements ModInitializer {
 	public void onInitialize() {
 		PayloadTypeRegistry.playC2S().register(LoadKitPayload.ID, LoadKitPayload.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(LoadKitPayload.ID,
-				(payload, context) -> KitApplier.apply(context.player(), payload.stacks()));
+				(payload, context) -> KitApplier.apply(context.player(), payload.stacks(), payload.mode()));
 	}
 }
